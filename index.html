@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audit Schedule Portal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0f2040;--navy2:#1a3460;--navy3:#254a87;
+  --gold:#c9a84c;--gold2:#f0c96e;
+  --bg:#f4f6fa;--surface:#ffffff;--surface2:#f8f9fc;
+  --border:#e2e8f2;--border2:#c8d4e8;
+  --tx:#0f1f3a;--tx2:#4a5878;--tx3:#8a96b0;
+  --green:#0e7c3a;--greenbg:#edf7f2;--greenborder:#a8dfc0;
+  --amber:#8c4600;--amberbg:#fff7eb;--amberborder:#f5c07a;
+  --purple:#5a2896;--purplebg:#f5ebff;--purpleborder:#c9a0e8;
+  --red:#c0392b;--redbg:#fdf0ef;--redborder:#f5a8a0;
+  --blue:#1a5fc8;--bluebg:#eef4ff;--blueborder:#a8c4f5;
+  --radius:12px;--radius-sm:7px;
+  --shadow:0 2px 16px rgba(15,32,64,.08);
+  --shadow-lg:0 8px 40px rgba(15,32,64,.14);
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;line-height:1.5}
+
+/* ── LANDING ── */
+#landing{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 16px;background:linear-gradient(160deg,#0a1628 0%,#1a3460 60%,#0f2040 100%);position:relative;overflow:hidden}
+#landing::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}
+.logo-mark{width:64px;height:64px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:24px;box-shadow:0 4px 24px rgba(201,168,76,.4)}
+.landing-title{font-family:'DM Serif Display',serif;font-size:clamp(28px,5vw,46px);color:#fff;text-align:center;margin-bottom:8px;letter-spacing:-.5px}
+.landing-sub{color:rgba(255,255,255,.5);font-size:14px;text-align:center;margin-bottom:48px}
+.role-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%;max-width:480px}
+.role-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:var(--radius);padding:28px 24px;cursor:pointer;transition:all .2s;text-align:center;backdrop-filter:blur(8px)}
+.role-card:hover{background:rgba(255,255,255,.13);border-color:var(--gold);transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.3)}
+.role-icon{font-size:32px;margin-bottom:12px}
+.role-title{font-family:'DM Serif Display',serif;font-size:18px;color:#fff;margin-bottom:4px}
+.role-desc{font-size:12px;color:rgba(255,255,255,.45)}
+
+/* ── SHARED LAYOUT ── */
+.app-shell{display:none;min-height:100vh;flex-direction:column}
+.app-shell.active{display:flex}
+.topbar{background:var(--navy);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:sticky;top:0;z-index:100}
+.topbar-brand{display:flex;align-items:center;gap:10px}
+.topbar-dot{width:28px;height:28px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.topbar-title{font-family:'DM Serif Display',serif;color:#fff;font-size:16px}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.topbar-badge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.8);font-size:11px;padding:4px 10px;border-radius:20px;font-family:'DM Mono',monospace}
+.btn-exit{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7);font-size:12px;padding:6px 14px;border-radius:6px;cursor:pointer;transition:all .15s}
+.btn-exit:hover{background:rgba(255,255,255,.15);color:#fff}
+
+/* ── TABS (manager + auditor) ── */
+.tab-nav{display:flex;gap:2px;background:var(--surface2);border-bottom:1px solid var(--border);padding:0 24px}
+.tab-btn{background:none;border:none;padding:14px 20px;font-size:13px;font-weight:500;color:var(--tx3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:7px}
+.tab-btn:hover{color:var(--tx2)}
+.tab-btn.active{color:var(--navy);border-bottom-color:var(--gold);font-weight:600}
+.tab-panel{display:none;flex:1;padding:28px 24px;max-width:1100px;width:100%;margin:0 auto}
+.tab-panel.active{display:block}
+
+/* ── AUTH ── */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#0a1628,#1a3460);padding:24px}
+.auth-card{background:#fff;border-radius:16px;padding:40px;width:100%;max-width:400px;box-shadow:var(--shadow-lg)}
+.auth-title{font-family:'DM Serif Display',serif;font-size:24px;color:var(--navy);margin-bottom:4px}
+.auth-sub{color:var(--tx3);font-size:13px;margin-bottom:28px}
+.form-group{margin-bottom:18px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+.form-input,.form-select{width:100%;border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px;font-size:14px;font-family:'DM Sans',sans-serif;color:var(--tx);background:#fff;transition:border-color .15s;outline:none}
+.form-input:focus,.form-select:focus{border-color:var(--navy3)}
+.btn-primary{width:100%;background:var(--navy);color:#fff;border:none;border-radius:var(--radius-sm);padding:12px;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+.btn-primary:hover{background:var(--navy2)}
+.auth-error{background:var(--redbg);color:var(--red);border-radius:6px;padding:10px 14px;font-size:13px;margin-bottom:16px;display:none}
+.auth-error.show{display:block}
+.back-link{display:block;text-align:center;margin-top:16px;font-size:13px;color:var(--tx3);cursor:pointer}
+.back-link:hover{color:var(--navy)}
+
+/* ── CARDS & FORMS ── */
+.section-title{font-family:'DM Serif Display',serif;font-size:22px;color:var(--navy);margin-bottom:4px}
+.section-sub{color:var(--tx3);font-size:13px;margin-bottom:24px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:20px;box-shadow:var(--shadow)}
+.card-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--tx2);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title::before{content:'';display:block;width:3px;height:14px;background:var(--gold);border-radius:2px}
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--radius-sm);padding:32px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface2)}
+.upload-zone:hover{border-color:var(--navy3);background:#f0f4fb}
+.upload-zone.loaded{border-color:var(--green);background:var(--greenbg);border-style:solid}
+.upload-zone input{display:none}
+.upload-icon{font-size:32px;margin-bottom:8px}
+.upload-text{font-size:14px;color:var(--tx2);margin-bottom:4px}
+.upload-hint{font-size:12px;color:var(--tx3)}
+.upload-fname{font-size:12px;color:var(--green);margin-top:8px;font-weight:600}
+.auditor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px}
+.aud-card{border:1px solid var(--border2);border-radius:var(--radius-sm);padding:14px 16px;background:var(--surface2);display:flex;align-items:center;gap:12px}
+.aud-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--navy2),var(--navy3));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0}
+.aud-name{font-size:13px;font-weight:600;color:var(--tx)}
+.aud-meta{font-size:11px;color:var(--tx3);margin-top:1px}
+.email-input{flex:1;border:1.5px solid var(--border2);border-radius:6px;padding:7px 10px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none}
+.email-input:focus{border-color:var(--navy3)}
+.pwd-input{width:120px;border:1.5px solid var(--border2);border-radius:6px;padding:7px 10px;font-size:13px;font-family:'DM Mono',monospace;outline:none}
+.pwd-input:focus{border-color:var(--navy3)}
+.btn-publish{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border:none;border-radius:var(--radius-sm);padding:12px 28px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px;font-family:'DM Sans',sans-serif}
+.btn-publish:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(15,32,64,.25)}
+.btn-publish:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.publish-bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.status-pill{font-size:12px;padding:5px 12px;border-radius:20px;font-weight:500}
+.status-ok{background:var(--greenbg);color:var(--green);border:1px solid var(--greenborder)}
+.notify-log{margin-top:12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:12px 16px;font-size:12px;max-height:100px;overflow-y:auto;display:none}
+.notify-log.show{display:block}
+.nlog-item{padding:3px 0;color:var(--tx2);border-bottom:1px solid var(--border);display:flex;gap:10px}
+.nlog-item:last-child{border-bottom:none}
+.nlog-time{color:var(--tx3);flex-shrink:0;font-family:'DM Mono',monospace}
+
+/* ── PROGRESS TRACKER (manager view) ── */
+.tracker-grid{display:grid;gap:16px}
+.tracker-row{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+.tracker-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tracker-name{font-weight:600;font-size:14px;color:var(--navy);display:flex;align-items:center;gap:10px}
+.tracker-stats{display:flex;gap:12px;font-size:12px}
+.tstat{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;display:flex;align-items:center;gap:5px}
+.tstat-dot{width:8px;height:8px;border-radius:50%}
+.progress-bar-wrap{background:var(--surface2);border-radius:20px;height:8px;overflow:hidden;display:flex;gap:1px}
+.pb-done{background:var(--green);height:100%;transition:width .4s}
+.pb-issue{background:var(--red);height:100%;transition:width .4s}
+.pb-pending{background:var(--border2);height:100%;transition:width .4s}
+.day-dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.day-dot{width:28px;height:28px;border-radius:6px;border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:9px;font-family:'DM Mono',monospace;cursor:default;transition:all .15s;position:relative}
+.day-dot.done{background:var(--greenbg);border-color:var(--greenborder);color:var(--green)}
+.day-dot.issue{background:var(--redbg);border-color:var(--redborder);color:var(--red)}
+.day-dot.pending{background:var(--surface2);color:var(--tx3)}
+.day-dot.weekend{background:var(--purplebg);border-color:var(--purpleborder);color:var(--purple)}
+.day-dot.empty{background:#f9f9fb;color:var(--border2)}
+.day-dot:hover .dot-tooltip{display:block}
+.dot-tooltip{display:none;position:absolute;bottom:32px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;font-size:10px;padding:4px 8px;border-radius:5px;white-space:nowrap;z-index:10;pointer-events:none}
+.dot-tooltip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:4px solid transparent;border-top-color:var(--navy)}
+.tracker-empty{text-align:center;padding:32px;color:var(--tx3);font-size:13px}
+
+/* ── AUDITOR PANEL ── */
+.update-banner{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:var(--radius-sm);padding:14px 20px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.banner-text{font-size:13px;font-weight:500}
+.banner-date{font-size:11px;opacity:.7;font-family:'DM Mono',monospace;margin-top:2px}
+.banner-dismiss{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:5px;padding:5px 12px;font-size:12px;cursor:pointer}
+.schedule-legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--tx2)}
+.leg-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.welcome-bar{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.welcome-avatar{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--navy2),var(--navy3));display:flex;align-items:center;justify-content:center;color:#fff;font-family:'DM Serif Display',serif;font-size:20px;flex-shrink:0}
+.welcome-name{font-family:'DM Serif Display',serif;font-size:22px;color:var(--navy)}
+.welcome-sub{font-size:13px;color:var(--tx3)}
+
+/* ── AUDITOR PROGRESS MINI ── */
+.my-progress{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;box-shadow:var(--shadow)}
+.mp-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--tx2);margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.mp-title::before{content:'';display:block;width:3px;height:12px;background:var(--gold);border-radius:2px}
+.mp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.mp-stat{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;text-align:center}
+.mp-stat-num{font-family:'DM Serif Display',serif;font-size:22px;font-weight:700}
+.mp-stat-lbl{font-size:10px;color:var(--tx3);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+.mp-stat.c-done .mp-stat-num{color:var(--green)}
+.mp-stat.c-issue .mp-stat-num{color:var(--red)}
+.mp-stat.c-pending .mp-stat-num{color:var(--amber)}
+.mp-stat.c-total .mp-stat-num{color:var(--navy)}
+
+/* ── SCHEDULE TABLE ── */
+.sch-table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.sch-table{width:100%;border-collapse:collapse;font-size:13px}
+.sch-table th{background:var(--navy);color:#fff;padding:11px 14px;text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;white-space:nowrap}
+.sch-table td{padding:9px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+.sch-table tr:last-child td{border-bottom:none}
+tr.row-weekend td{background:var(--purplebg)!important}
+tr.row-in td.visit-col{background:var(--greenbg)}
+tr.row-out td.visit-col{background:var(--amberbg)}
+tr.row-empty td{color:var(--tx3)}
+.row-wk-start td:first-child{border-left:3px solid var(--gold)}
+.visit-badge{display:inline-block;padding:3px 9px;border-radius:4px;font-size:11px;font-weight:600}
+.badge-in{background:var(--greenbg);color:var(--green);border:1px solid var(--greenborder)}
+.badge-out{background:var(--amberbg);color:var(--amber);border:1px solid var(--amberborder)}
+.badge-wknd{background:var(--purplebg);color:var(--purple);border:1px solid var(--purpleborder)}
+.wk-cell{font-family:'DM Mono',monospace;font-weight:700;color:var(--navy3);font-size:12px;text-align:center}
+.store-list{font-family:'DM Mono',monospace;font-size:11.5px}
+
+/* ── CONFIRMATION BUTTONS ── */
+.confirm-cell{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.cbtn{border:none;border-radius:5px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:4px}
+.cbtn-confirm{background:var(--greenbg);color:var(--green);border:1px solid var(--greenborder)}
+.cbtn-confirm:hover,.cbtn-confirm.active{background:var(--green);color:#fff}
+.cbtn-issue{background:var(--redbg);color:var(--red);border:1px solid var(--redborder)}
+.cbtn-issue:hover,.cbtn-issue.active{background:var(--red);color:#fff}
+.cbtn-pending{background:var(--surface2);color:var(--tx3);border:1px solid var(--border2)}
+.cbtn-pending.active{background:var(--amberbg);color:var(--amber);border-color:var(--amberborder)}
+.conf-status{font-size:10px;font-family:'DM Mono',monospace}
+.conf-done{color:var(--green)}
+.conf-issue{color:var(--red)}
+
+/* ── NOTE MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,32,64,.5);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;display:none}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:var(--radius);padding:28px;width:100%;max-width:440px;box-shadow:var(--shadow-lg)}
+.modal-title{font-family:'DM Serif Display',serif;font-size:18px;color:var(--navy);margin-bottom:4px}
+.modal-sub{font-size:12px;color:var(--tx3);margin-bottom:16px}
+.modal-textarea{width:100%;border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--tx);resize:vertical;min-height:80px;outline:none}
+.modal-textarea:focus{border-color:var(--navy3)}
+.modal-actions{display:flex;gap:10px;margin-top:14px;justify-content:flex-end}
+.btn-sm{border:none;border-radius:6px;padding:8px 18px;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif}
+.btn-sm-cancel{background:var(--surface2);color:var(--tx2);border:1px solid var(--border2)}
+.btn-sm-save{background:var(--navy);color:#fff}
+
+/* ── LOADING OVERLAY ── */
+.loading-overlay{position:fixed;inset:0;background:rgba(15,32,64,.55);z-index:500;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;backdrop-filter:blur(3px)}
+.loading-overlay.show{display:flex}
+.spinner{width:40px;height:40px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-msg{color:#fff;font-size:13px;letter-spacing:.3px}
+.hidden{display:none!important}
+.no-schedule{text-align:center;padding:48px 24px;color:var(--tx3)}
+.no-schedule-icon{font-size:40px;margin-bottom:12px}
+.no-schedule-title{font-family:'DM Serif Display',serif;font-size:18px;color:var(--tx2);margin-bottom:6px}
+.mgr-pwd-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.refresh-btn{background:var(--surface2);border:1px solid var(--border2);border-radius:6px;padding:6px 14px;font-size:12px;color:var(--tx2);cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+.refresh-btn:hover{border-color:var(--navy3);color:var(--navy)}
+</style>
+</head>
+<body>
+
+<!-- ═══ LANDING ═══════════════════════════════════════════════════ -->
+<div id="landing">
+  <div class="logo-mark">📋</div>
+  <h1 class="landing-title">Audit Schedule Portal</h1>
+  <p class="landing-sub">Select your role to continue</p>
+  <div class="role-cards">
+    <div class="role-card" onclick="goRole('manager')">
+      <div class="role-icon">🔧</div>
+      <div class="role-title">Manager</div>
+      <div class="role-desc">Upload & publish schedules</div>
+    </div>
+    <div class="role-card" onclick="goRole('auditor')">
+      <div class="role-icon">🗓️</div>
+      <div class="role-title">Auditor</div>
+      <div class="role-desc">View & confirm your schedule</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MANAGER AUTH ══════════════════════════════════════════════ -->
+<div class="auth-wrap hidden" id="mgr-auth">
+  <div class="auth-card">
+    <div style="font-size:28px;margin-bottom:12px">🔧</div>
+    <div class="auth-title">Manager Access</div>
+    <div class="auth-sub">Enter your manager password to continue</div>
+    <div class="auth-error" id="mgr-err">Incorrect password. Please try again.</div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" class="form-input" id="mgr-pwd-inp" placeholder="Enter manager password" onkeydown="if(event.key==='Enter')checkMgrPwd()">
+    </div>
+    <button class="btn-primary" onclick="checkMgrPwd()">Sign In</button>
+    <span class="back-link" onclick="goLanding()">← Back to home</span>
+  </div>
+</div>
+
+<!-- ═══ AUDITOR AUTH ══════════════════════════════════════════════ -->
+<div class="auth-wrap hidden" id="aud-auth">
+  <div class="auth-card">
+    <div style="font-size:28px;margin-bottom:12px">🗓️</div>
+    <div class="auth-title">Auditor Login</div>
+    <div class="auth-sub">Select your name and enter your password</div>
+    <div class="auth-error" id="aud-err">Incorrect password. Please try again.</div>
+    <div class="form-group">
+      <label class="form-label">Your Name</label>
+      <select class="form-select" id="aud-select"><option value="">— Select your name —</option></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" class="form-input" id="aud-pwd-inp" placeholder="Enter your password" onkeydown="if(event.key==='Enter')checkAudPwd()">
+    </div>
+    <button class="btn-primary" onclick="checkAudPwd()">View My Schedule</button>
+    <span class="back-link" onclick="goLanding()">← Back to home</span>
+  </div>
+</div>
+
+<!-- ═══ MANAGER PANEL ══════════════════════════════════════════════ -->
+<div class="app-shell" id="mgr-panel">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-dot">📋</div>
+      <span class="topbar-title">Audit Schedule Portal</span>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-badge">Manager</span>
+      <button class="btn-exit" onclick="goLanding()">Sign out</button>
+    </div>
+  </div>
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchMgrTab('schedule',this)">📊 Schedule Upload</button>
+    <button class="tab-btn" onclick="switchMgrTab('tracker',this)">📈 Progress Tracker</button>
+    <button class="tab-btn" onclick="switchMgrTab('settings',this)">⚙️ Settings</button>
+  </div>
+
+  <!-- TAB: Schedule Upload -->
+  <div class="tab-panel active" id="mgr-tab-schedule">
+    <div class="section-title">Schedule Management</div>
+    <div class="section-sub">Upload an Excel file with one sheet per auditor, configure passwords and emails, then publish.</div>
+    <div class="card">
+      <div class="card-title">Upload Schedule Excel</div>
+
+      <!-- Step-by-step guide -->
+      <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:18px 20px;margin-bottom:18px">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:7px">
+          <span style="background:var(--gold);color:#fff;border-radius:4px;padding:1px 7px;font-size:10px">HOW TO PREPARE THE FILE</span>
+        </div>
+
+        <!-- Steps -->
+        <div style="display:grid;gap:10px">
+
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="background:var(--navy);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px">1</div>
+            <div>
+              <div style="font-size:12px;font-weight:600;color:var(--navy)">One sheet per auditor</div>
+              <div style="font-size:11px;color:var(--tx3);margin-top:2px">The Excel file must have one tab (sheet) for each auditor. The tab name must exactly match the auditor's name as it will appear in the login dropdown — e.g. <span style="font-family:'DM Mono',monospace;background:var(--border);padding:1px 5px;border-radius:3px">Jhet</span>, <span style="font-family:'DM Mono',monospace;background:var(--border);padding:1px 5px;border-radius:3px">Muzamil</span>, <span style="font-family:'DM Mono',monospace;background:var(--border);padding:1px 5px;border-radius:3px">Rayyan</span></div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="background:var(--navy);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:middle;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px">2</div>
+            <div>
+              <div style="font-size:12px;font-weight:600;color:var(--navy)">Each sheet must have these 8 columns in this exact order</div>
+              <div style="margin-top:8px;overflow-x:auto">
+                <table style="border-collapse:collapse;font-size:11px;width:100%">
+                  <thead>
+                    <tr>
+                      <th style="background:var(--navy);color:#fff;padding:6px 10px;text-align:left;border:1px solid var(--border2);white-space:nowrap">Column</th>
+                      <th style="background:var(--navy);color:#fff;padding:6px 10px;text-align:left;border:1px solid var(--border2);white-space:nowrap">What to write</th>
+                      <th style="background:var(--navy);color:#fff;padding:6px 10px;text-align:left;border:1px solid var(--border2)">Example</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr style="background:#fff">
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-weight:600;color:var(--navy);white-space:nowrap">A — Week</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);color:var(--tx2)">Week number (1–5). Only fill on the first day of each new week, leave blank for the rest.</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-family:'DM Mono',monospace;color:var(--navy3)">1</td>
+                    </tr>
+                    <tr style="background:var(--surface2)">
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-weight:600;color:var(--navy);white-space:nowrap">B — Date</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);color:var(--tx2)">Visit date. Format must be MM/DD/YYYY.</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-family:'DM Mono',monospace;color:var(--navy3)">05/03/2026</td>
+                    </tr>
+                    <tr style="background:#fff">
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-weight:600;color:var(--navy);white-space:nowrap">C — Day</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);color:var(--tx2)">Short day name. Working days: Sun–Thu. Weekends: Fri, Sat.</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-family:'DM Mono',monospace;color:var(--navy3)">Sun</td>
+                    </tr>
+                    <tr style="background:var(--surface2)">
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-weight:600;color:var(--navy);white-space:nowrap">D — Visit Type</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);color:var(--tx2)">Must be exactly one of two values: <span style="background:var(--greenbg);color:var(--green);padding:1px 6px;border-radius:3px;font-weight:600">Regular</span> for in-area visits, <span style="background:var(--amberbg);color:var(--amber);padding:1px 6px;border-radius:3px;font-weight:600">External</span> for out-of-area. Leave blank for weekends and days with no visit.</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-family:'DM Mono',monospace;color:var(--navy3)">Regular</td>
+                    </tr>
+                    <tr style="background:#fff">
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-weight:600;color:var(--navy);white-space:nowrap">E — Store ID(s)</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);color:var(--tx2)">One or two store IDs for that day, separated by a comma and space. Max 2 stores per day. Leave blank for weekends.</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-family:'DM Mono',monospace;color:var(--navy3)">RUH-CN001, RUH-CN002</td>
+                    </tr>
+                    <tr style="background:var(--surface2)">
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-weight:600;color:var(--navy);white-space:nowrap">F — # Stores</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);color:var(--tx2)">Number of stores visited that day. Either 1 or 2.</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-family:'DM Mono',monospace;color:var(--navy3)">2</td>
+                    </tr>
+                    <tr style="background:#fff">
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-weight:600;color:var(--navy);white-space:nowrap">G — Type of Audit</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);color:var(--tx2)">Always write <span style="font-family:'DM Mono',monospace;background:var(--border);padding:1px 5px;border-radius:3px">Evaluation</span>. Leave blank for weekends.</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-family:'DM Mono',monospace;color:var(--navy3)">Evaluation</td>
+                    </tr>
+                    <tr style="background:var(--surface2)">
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-weight:600;color:var(--navy);white-space:nowrap">H — Remarks</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);color:var(--tx2)">Optional notes for the auditor. Leave blank if nothing to add.</td>
+                      <td style="padding:6px 10px;border:1px solid var(--border2);font-family:'DM Mono',monospace;color:var(--navy3)">(blank)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="background:var(--navy);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px">3</div>
+            <div>
+              <div style="font-size:12px;font-weight:600;color:var(--navy)">Include ALL calendar days — including weekends and empty days</div>
+              <div style="font-size:11px;color:var(--tx3);margin-top:2px">Every day of the month must have a row. For weekends (Fri, Sat): fill Week, Date, Day — leave all other columns blank. For working days with no visit: fill Week, Date, Day — leave Visit Type and Store ID(s) blank. The portal will display them correctly.</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="background:var(--gold);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px">💡</div>
+            <div>
+              <div style="font-size:12px;font-weight:600;color:var(--amber)">Best practice: use the Audit Schedule Generator</div>
+              <div style="font-size:11px;color:var(--tx3);margin-top:2px">The <strong>Audit Schedule Generator</strong> tool (separate HTML file) automatically produces a correctly formatted Excel file for each auditor. Download each auditor's <code style="background:var(--border);padding:1px 5px;border-radius:3px">.xlsx</code>, copy each sheet into one combined workbook, and upload it here. A ready-made example file is available as training material.</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Upload zone -->
+      <div class="upload-zone" id="drop-zone" onclick="document.getElementById('xl-inp').click()">
+        <input type="file" id="xl-inp" accept=".xlsx,.xls" onchange="handleUpload(this)">
+        <div class="upload-icon">📊</div>
+        <div class="upload-text">Click to upload your schedule Excel file</div>
+        <div class="upload-hint">.xlsx only · One sheet per auditor · Sheet name = auditor's login name</div>
+        <div class="upload-fname" id="xl-fname"></div>
+      </div>
+      <div class="auditor-grid" id="aud-preview"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Auditor Passwords & Emails</div>
+      <p style="font-size:12px;color:var(--tx3);margin-bottom:16px">Set a password and email for each auditor. Leave email blank to skip notification.</p>
+      <div id="aud-config-rows"><p style="color:var(--tx3);font-size:13px">Upload a schedule file first.</p></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Publish & Notify</div>
+      <div class="publish-bar">
+        <button class="btn-publish" id="publish-btn" onclick="publish()" disabled>🚀 Publish Schedule</button>
+        <span id="publish-status"></span>
+      </div>
+      <div id="notify-log" class="notify-log"></div>
+      <p style="font-size:11px;color:var(--tx3);margin-top:12px">⚠️ Emails open in your mail client. No email server required.</p>
+    </div>
+  </div>
+
+  <!-- TAB: Progress Tracker -->
+  <div class="tab-panel" id="mgr-tab-tracker">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+      <div>
+        <div class="section-title">Progress Tracker</div>
+        <div class="section-sub" style="margin:0">Live confirmation status across all auditors</div>
+      </div>
+      <button class="refresh-btn" onclick="loadManagerTracker()">↻ Refresh</button>
+    </div>
+    <!-- Summary bar -->
+    <div id="tracker-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px"></div>
+    <!-- Per-auditor rows -->
+    <div class="tracker-grid" id="tracker-grid">
+      <div class="tracker-empty">Loading tracker data…</div>
+    </div>
+    <!-- Legend -->
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:16px">
+      <div class="leg-item"><div class="leg-dot" style="background:var(--greenbg);border:1px solid var(--greenborder)"></div>Confirmed</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--redbg);border:1px solid var(--redborder)"></div>Issue Flagged</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--surface2);border:1px solid var(--border2)"></div>Pending</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--purplebg);border:1px solid var(--purpleborder)"></div>Weekend</div>
+    </div>
+  </div>
+
+  <!-- TAB: Settings -->
+  <div class="tab-panel" id="mgr-tab-settings">
+    <div class="section-title">Settings</div>
+    <div class="section-sub">Manage your manager account</div>
+    <div class="card">
+      <div class="card-title">Change Manager Password</div>
+      <div class="mgr-pwd-row">
+        <input type="password" class="form-input" id="mgr-cur-pwd" placeholder="Current password" style="max-width:180px">
+        <input type="password" class="form-input" id="mgr-new-pwd" placeholder="New password" style="max-width:180px">
+        <button class="btn-primary" style="width:auto;padding:9px 20px;font-size:13px" onclick="changeMgrPwd()">Update</button>
+      </div>
+      <div id="mgr-pwd-msg" style="font-size:12px;margin-top:8px;display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ AUDITOR PANEL ══════════════════════════════════════════════ -->
+<div class="app-shell" id="aud-panel">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-dot">📋</div>
+      <span class="topbar-title">Audit Schedule Portal</span>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-badge" id="aud-topbadge">Auditor</span>
+      <button class="btn-exit" onclick="goLanding()">Sign out</button>
+    </div>
+  </div>
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchAudTab('schedule',this)">🗓️ My Schedule</button>
+    <button class="tab-btn" onclick="switchAudTab('progress',this)">📈 My Progress</button>
+  </div>
+
+  <!-- TAB: Schedule -->
+  <div class="tab-panel active" id="aud-tab-schedule">
+    <div class="welcome-bar">
+      <div class="welcome-avatar" id="aud-avatar">?</div>
+      <div>
+        <div class="welcome-name" id="aud-welcome-name">Welcome</div>
+        <div class="welcome-sub" id="aud-welcome-sub">Audit Schedule</div>
+      </div>
+    </div>
+    <div class="update-banner hidden" id="update-banner">
+      <div>
+        <div class="banner-text">📢 Your schedule has been updated</div>
+        <div class="banner-date" id="banner-date"></div>
+      </div>
+      <button class="banner-dismiss" onclick="dismissBanner()">Dismiss</button>
+    </div>
+    <div class="schedule-legend">
+      <div class="leg-item"><div class="leg-dot" style="background:var(--greenbg);border:1px solid var(--greenborder)"></div>Regular</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--amberbg);border:1px solid var(--amberborder)"></div>External</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--purplebg);border:1px solid var(--purpleborder)"></div>Weekend</div>
+      <span style="font-size:12px;color:var(--tx3);margin-left:auto">Tap ✓ or ✗ on each visit to confirm</span>
+    </div>
+    <div class="sch-table-wrap">
+      <table class="sch-table">
+        <thead><tr>
+          <th>Wk</th><th>Date</th><th>Day</th><th>Type</th>
+          <th>Store ID(s)</th><th>#</th><th>Audit Type</th><th>Confirmation</th>
+        </tr></thead>
+        <tbody id="aud-table-body"></tbody>
+      </table>
+    </div>
+    <div class="no-schedule hidden" id="no-schedule">
+      <div class="no-schedule-icon">📭</div>
+      <div class="no-schedule-title">No schedule published yet</div>
+      <div>Your manager hasn't published a schedule yet.</div>
+    </div>
+  </div>
+
+  <!-- TAB: Progress -->
+  <div class="tab-panel" id="aud-tab-progress">
+    <div class="section-title">My Progress</div>
+    <div class="section-sub">Your visit completion overview for this schedule</div>
+    <div class="my-progress">
+      <div class="mp-title">Summary</div>
+      <div class="mp-stats" id="mp-stats"></div>
+      <div style="margin-bottom:8px">
+        <div style="font-size:11px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Completion</div>
+        <div class="progress-bar-wrap" style="height:12px">
+          <div class="pb-done" id="mp-bar-done" style="width:0%"></div>
+          <div class="pb-issue" id="mp-bar-issue" style="width:0%"></div>
+          <div class="pb-pending" id="mp-bar-pending" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Day-by-Day Status</div>
+      <div class="day-dots" id="my-day-dots"></div>
+    </div>
+    <div class="card" id="issues-card" style="display:none">
+      <div class="card-title">Flagged Issues</div>
+      <div id="issues-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ NOTE MODAL ═════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="note-modal">
+  <div class="modal">
+    <div class="modal-title">Flag an Issue</div>
+    <div class="modal-sub" id="modal-sub">Add a note explaining the issue with this visit</div>
+    <textarea class="modal-textarea" id="modal-note" placeholder="e.g. Store was closed, need to reschedule…"></textarea>
+    <div class="modal-actions">
+      <button class="btn-sm btn-sm-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-sm btn-sm-save" onclick="saveNote()">Save & Flag</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ LOADING OVERLAY ════════════════════════════════════════ -->
+<div class="loading-overlay" id="loader">
+  <div class="spinner"></div>
+  <div class="loading-msg" id="loader-msg">Connecting…</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  STORAGE KEYS
+// ═══════════════════════════════════════════════════════════
+const KEY_SCHEDULE    = 'aud-portal-schedule-v2';
+const KEY_CONFIG      = 'aud-portal-config-v2';
+const KEY_MGR_PWD     = 'aud-portal-mgrpwd-v2';
+const KEY_DISMISSED   = 'aud-portal-dismissed-v2';
+const KEY_CONFIRM     = 'aud-portal-confirm-v2';
+const DEFAULT_MGR_PWD = 'Manager@2026';
+const WEEKEND = ['Fri','Sat','Friday','Saturday'];
+
+// ── Google Sheets as backend (works on any device, any browser) ──────────────
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwJu_KMBrlEXB2E1PN9YHpDGsde5rKy2HBHwDRIuz4zSrSuTqDrpLeYyfSMBZMVw5M/exec';
+
+// Personal keys (manager pwd, banner dismiss) — stored in localStorage on that device only
+const LOCAL_KEYS = [KEY_MGR_PWD, KEY_DISMISSED];
+
+// In-memory cache to avoid redundant network calls
+const _cache = {};
+
+async function sg(key) {
+  // Personal keys: use localStorage
+  if (LOCAL_KEYS.includes(key)) {
+    try { const v=localStorage.getItem(key); return v?JSON.parse(v):null; } catch { return null; }
+  }
+  // Shared keys: use Google Sheets via GET
+  if (_cache[key] !== undefined) return _cache[key];
+  try {
+    const res = await fetch(`${GAS_URL}?key=${encodeURIComponent(key)}`, {method:'GET'});
+    const json = await res.json();
+    const val = json.ok && json.value ? JSON.parse(json.value) : null;
+    _cache[key] = val;
+    return val;
+  } catch(e) { console.error('sg error',e); return null; }
+}
+
+async function ss(key, val) {
+  // Personal keys: use localStorage
+  if (LOCAL_KEYS.includes(key)) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch { return false; }
+  }
+  // Shared keys: use Google Sheets via POST
+  delete _cache[key]; // invalidate cache
+  try {
+    await fetch(GAS_URL, {
+      method:'POST',
+      body: JSON.stringify({action:'set', key, value: JSON.stringify(val)}),
+    });
+    return true;
+  } catch(e) { console.error('ss error',e); return false; }
+}
+
+// ── Loader helpers ────────────────────────────────────────────────────────────
+function showLoader(msg='Loading…'){
+  document.getElementById('loader-msg').textContent=msg;
+  document.getElementById('loader').classList.add('show');
+}
+function hideLoader(){ document.getElementById('loader').classList.remove('show'); }
+
+// ── Wrap sg to show loader for slow network calls ─────────────────────────────
+const _sg = sg;
+async function sgL(key, msg=''){
+  if(msg) showLoader(msg);
+  const r = await _sg(key);
+  if(msg) hideLoader();
+  return r;
+}
+let uploadedData=null, currentConfig=null, currentAuditor=null;
+let modalRowKey=null, modalAuditor=null;
+
+// ═══════════════════════════════════════════════════════════
+//  NAV
+// ═══════════════════════════════════════════════════════════
+function hide(...ids){ids.forEach(id=>{const e=document.getElementById(id);if(e)e.classList.add('hidden');})}
+function show(...ids){ids.forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove('hidden');})}
+function deactivate(id){document.getElementById(id).classList.remove('active');}
+function activate(id){document.getElementById(id).classList.add('active');}
+
+function switchMgrTab(tab,btn){
+  document.querySelectorAll('#mgr-panel .tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['schedule','tracker','settings'].forEach(t=>{
+    document.getElementById('mgr-tab-'+t).classList.toggle('active',t===tab);
+  });
+  if(tab==='tracker') loadManagerTracker();
+}
+function switchAudTab(tab,btn){
+  document.querySelectorAll('#aud-panel .tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['schedule','progress'].forEach(t=>{
+    document.getElementById('aud-tab-'+t).classList.toggle('active',t===tab);
+  });
+  if(tab==='progress') renderMyProgress();
+}
+
+function goLanding(){
+  hide('mgr-auth','aud-auth');
+  deactivate('mgr-panel'); deactivate('aud-panel');
+  show('landing');
+  currentAuditor=null;
+}
+async function goRole(role){
+  hide('landing');
+  if(role==='manager'){
+    show('mgr-auth');
+    setTimeout(()=>document.getElementById('mgr-pwd-inp').focus(),100);
+  } else {
+    await loadAuditorDropdown();
+    show('aud-auth');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MANAGER AUTH
+// ═══════════════════════════════════════════════════════════
+async function checkMgrPwd(){
+  const inp=document.getElementById('mgr-pwd-inp').value;
+  const saved=await sg(KEY_MGR_PWD);
+  const correct=saved?saved.pwd:DEFAULT_MGR_PWD;
+  if(inp===correct){
+    hide('mgr-auth'); document.getElementById('mgr-pwd-inp').value='';
+    document.getElementById('mgr-err').classList.remove('show');
+    await openManagerPanel();
+  } else { document.getElementById('mgr-err').classList.add('show'); }
+}
+async function changeMgrPwd(){
+  const cur=document.getElementById('mgr-cur-pwd').value;
+  const nw=document.getElementById('mgr-new-pwd').value;
+  const saved=await sg(KEY_MGR_PWD);
+  const correct=saved?saved.pwd:DEFAULT_MGR_PWD;
+  const msg=document.getElementById('mgr-pwd-msg');
+  if(cur!==correct){msg.style.color='var(--red)';msg.textContent='Current password incorrect.';msg.style.display='block';return;}
+  if(nw.length<6){msg.style.color='var(--red)';msg.textContent='New password must be at least 6 characters.';msg.style.display='block';return;}
+  await ss(KEY_MGR_PWD,{pwd:nw});
+  msg.style.color='var(--green)';msg.textContent='Password updated.';msg.style.display='block';
+  document.getElementById('mgr-cur-pwd').value='';document.getElementById('mgr-new-pwd').value='';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MANAGER PANEL
+// ═══════════════════════════════════════════════════════════
+async function openManagerPanel(){
+  activate('mgr-panel');
+  currentConfig=await sg(KEY_CONFIG)||{auditors:{},publishedAt:null};
+  if(uploadedData) renderConfigRows(Object.keys(uploadedData));
+}
+
+function handleUpload(inp){
+  const file=inp.files[0]; if(!file) return;
+  document.getElementById('xl-fname').textContent='✓ '+file.name;
+  document.getElementById('drop-zone').classList.add('loaded');
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const wb=XLSX.read(e.target.result,{type:'array'});
+    uploadedData={};
+    wb.SheetNames.forEach(nm=>{
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[nm],{defval:''});
+      if(rows.length) uploadedData[nm.trim()]=rows;
+    });
+    renderAuditorPreview();
+    renderConfigRows(Object.keys(uploadedData));
+    document.getElementById('publish-btn').disabled=false;
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function renderAuditorPreview(){
+  const grid=document.getElementById('aud-preview'); grid.innerHTML='';
+  Object.entries(uploadedData).forEach(([nm,rows])=>{
+    const visits=rows.filter(r=>String(r['Visit Type']||r['visit type']||'').trim()!=='');
+    const d=document.createElement('div'); d.className='aud-card';
+    d.innerHTML=`<div class="aud-avatar">${nm.charAt(0).toUpperCase()}</div>
+      <div><div class="aud-name">${nm}</div>
+      <div class="aud-meta">${rows.length} rows · ${visits.length} visits</div></div>`;
+    grid.appendChild(d);
+  });
+}
+
+function renderConfigRows(names){
+  const wrap=document.getElementById('aud-config-rows');
+  wrap.innerHTML=`<div style="display:grid;grid-template-columns:130px 1fr 130px;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+    <span style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--tx3);letter-spacing:.5px">Auditor</span>
+    <span style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--tx3);letter-spacing:.5px">Email</span>
+    <span style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--tx3);letter-spacing:.5px">Password</span>
+  </div>`;
+  names.forEach(nm=>{
+    const ex=(currentConfig&&currentConfig.auditors&&currentConfig.auditors[nm])||{};
+    const row=document.createElement('div');
+    row.style.cssText='display:grid;grid-template-columns:130px 1fr 130px;gap:8px;align-items:center;margin-bottom:8px';
+    row.innerHTML=`<span style="font-size:13px;font-weight:600;color:var(--tx)">${nm}</span>
+      <input class="email-input" type="email" id="em-${CSS.escape(nm)}" placeholder="email@company.com" value="${ex.email||''}">
+      <input class="pwd-input" type="text" id="pw-${CSS.escape(nm)}" placeholder="password" value="${ex.pwd||nm+'@2026'}">`;
+    wrap.appendChild(row);
+  });
+}
+
+async function publish(){
+  if(!uploadedData){alert('Please upload a schedule file first.');return;}
+  const btn=document.getElementById('publish-btn');
+  btn.disabled=true; btn.textContent='Publishing…';
+  showLoader('Saving to Google Sheets…');
+  const auditorConfig={};
+  Object.keys(uploadedData).forEach(nm=>{
+    const esc=CSS.escape(nm);
+    auditorConfig[nm]={
+      email:(document.getElementById('em-'+esc)||{}).value||'',
+      pwd:(document.getElementById('pw-'+esc)||{}).value||nm+'@2026',
+    };
+  });
+  const publishedAt=new Date().toISOString();
+  await ss(KEY_SCHEDULE,uploadedData);
+  await ss(KEY_CONFIG,{auditors:auditorConfig,publishedAt});
+  currentConfig={auditors:auditorConfig,publishedAt};
+  hideLoader();
+  document.getElementById('publish-status').innerHTML=`<span class="status-pill status-ok">✓ Published ${new Date().toLocaleString('en-GB')}</span>`;
+  sendNotifications(auditorConfig,publishedAt);
+  btn.disabled=false; btn.textContent='🚀 Publish Schedule';
+}
+
+function sendNotifications(cfg,publishedAt){
+  const log=document.getElementById('notify-log'); log.classList.add('show'); log.innerHTML='';
+  const dateStr=new Date(publishedAt).toLocaleString('en-GB');
+  const withEmail=Object.entries(cfg).filter(([,v])=>v.email);
+  if(!withEmail.length){log.innerHTML='<div class="nlog-item"><span class="nlog-time">--:--</span><span>No emails configured — skipped.</span></div>';return;}
+  withEmail.forEach(([nm,c],i)=>{
+    setTimeout(()=>{
+      const sub=encodeURIComponent('Your Audit Schedule Has Been Updated');
+      const body=encodeURIComponent(`Dear ${nm},\n\nYour audit schedule was updated on ${dateStr}.\n\nPlease log in to view it.\n\nBest regards,\nAudit Management Team`);
+      window.open(`mailto:${c.email}?subject=${sub}&body=${body}`,'_blank');
+      const t=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+      const el=document.createElement('div'); el.className='nlog-item';
+      el.innerHTML=`<span class="nlog-time">${t}</span><span>Opened email for ${nm} → ${c.email}</span>`;
+      log.appendChild(el);
+    },i*700);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MANAGER TRACKER
+// ═══════════════════════════════════════════════════════════
+async function loadManagerTracker(){
+  const grid=document.getElementById('tracker-grid');
+  grid.innerHTML='<div class="tracker-empty">Loading…</div>';
+  showLoader('Fetching progress data…');
+  const [scheduleData, confirmData] = await Promise.all([sg(KEY_SCHEDULE), sg(KEY_CONFIRM)]);
+  hideLoader();
+  const confirms=confirmData||{};
+
+  if(!scheduleData||!Object.keys(scheduleData).length){
+    grid.innerHTML='<div class="tracker-empty">No schedule published yet. Upload and publish a schedule first.</div>';
+    document.getElementById('tracker-summary').innerHTML='';
+    return;
+  }
+
+  let totalDone=0,totalIssue=0,totalPending=0,totalVisits=0;
+  const auditorNames=Object.keys(scheduleData);
+  grid.innerHTML='';
+
+  auditorNames.forEach(nm=>{
+    const rows=scheduleData[nm];
+    const audConf=confirms[nm]||{};
+    const visitRows=rows.filter(r=>{
+      const vt=String(r['Visit Type']||r['visit type']||'').trim();
+      return vt&&!WEEKEND.some(w=>String(r['Day']||r['day']||'').includes(w));
+    });
+
+    let done=0,issue=0;
+    visitRows.forEach(r=>{
+      const key=rowKey(r);
+      const st=audConf[key]&&audConf[key].status;
+      if(st==='done') done++;
+      else if(st==='issue') issue++;
+    });
+    const pending=visitRows.length-done-issue;
+    totalDone+=done; totalIssue+=issue; totalPending+=pending; totalVisits+=visitRows.length;
+
+    const pct=visitRows.length?Math.round((done/visitRows.length)*100):0;
+    const row=document.createElement('div'); row.className='tracker-row';
+
+    // Day dots
+    const dots=rows.map(r=>{
+      const day=String(r['Day']||r['day']||'');
+      const isWknd=WEEKEND.some(w=>day.includes(w));
+      const vt=String(r['Visit Type']||r['visit type']||'').trim();
+      const date=String(r['Date']||r['date']||'');
+      const key=rowKey(r);
+      const conf=audConf[key];
+      if(isWknd) return `<div class="day-dot weekend"><span class="dot-tooltip">${date} · Weekend</span>${day.substring(0,1)}</div>`;
+      if(!vt) return `<div class="day-dot empty"><span class="dot-tooltip">${date} · No visit</span>—</div>`;
+      const st=conf?conf.status:'pending';
+      const stores=String(r['Store ID(s)']||r['Store IDs']||'').substring(0,30);
+      const noteHtml=conf&&conf.note?` · "${conf.note.substring(0,40)}"` :'';
+      return `<div class="day-dot ${st}"><span class="dot-tooltip">${date} · ${st==='done'?'✓ Done':st==='issue'?'⚠ Issue':'Pending'}${noteHtml}</span>${day.substring(0,2)}</div>`;
+    }).join('');
+
+    row.innerHTML=`
+      <div class="tracker-header">
+        <div class="tracker-name">
+          <div class="aud-avatar" style="width:32px;height:32px;font-size:12px">${nm.charAt(0).toUpperCase()}</div>
+          ${nm}
+          <span style="font-size:11px;color:var(--tx3);font-weight:400">${pct}% done</span>
+        </div>
+        <div class="tracker-stats">
+          <div class="tstat"><div class="tstat-dot" style="background:var(--green)"></div>${done} done</div>
+          <div class="tstat"><div class="tstat-dot" style="background:var(--red)"></div>${issue} issue</div>
+          <div class="tstat"><div class="tstat-dot" style="background:var(--border2)"></div>${pending} pending</div>
+        </div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="pb-done" style="width:${visitRows.length?done/visitRows.length*100:0}%"></div>
+        <div class="pb-issue" style="width:${visitRows.length?issue/visitRows.length*100:0}%"></div>
+        <div class="pb-pending" style="width:${visitRows.length?pending/visitRows.length*100:0}%"></div>
+      </div>
+      <div class="day-dots">${dots}</div>`;
+    grid.appendChild(row);
+  });
+
+  // Summary bar
+  const total=totalVisits||1;
+  document.getElementById('tracker-summary').innerHTML=`
+    <div class="mp-stat c-total"><div class="mp-stat-num">${totalVisits}</div><div class="mp-stat-lbl">Total Visits</div></div>
+    <div class="mp-stat c-done"><div class="mp-stat-num">${totalDone}</div><div class="mp-stat-lbl">Confirmed</div></div>
+    <div class="mp-stat c-issue"><div class="mp-stat-num">${totalIssue}</div><div class="mp-stat-lbl">Issues</div></div>
+    <div class="mp-stat c-pending"><div class="mp-stat-num">${totalPending}</div><div class="mp-stat-lbl">Pending</div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AUDITOR AUTH
+// ═══════════════════════════════════════════════════════════
+async function loadAuditorDropdown(){
+  const sel=document.getElementById('aud-select');
+  sel.innerHTML='<option value="">— Loading… —</option>';
+  showLoader('Loading auditors…');
+  const config=await sg(KEY_CONFIG);
+  hideLoader();
+  sel.innerHTML='<option value="">— Select your name —</option>';
+  if(!config||!config.auditors) return;
+  Object.keys(config.auditors).sort().forEach(nm=>{
+    const opt=document.createElement('option');opt.value=nm;opt.textContent=nm;sel.appendChild(opt);
+  });
+}
+async function checkAudPwd(){
+  const nm=document.getElementById('aud-select').value;
+  const pwd=document.getElementById('aud-pwd-inp').value;
+  const errEl=document.getElementById('aud-err');
+  if(!nm){errEl.textContent='Please select your name.';errEl.classList.add('show');return;}
+  showLoader('Verifying…');
+  const config=await sg(KEY_CONFIG);
+  hideLoader();
+  if(!config||!config.auditors||!config.auditors[nm]){errEl.textContent='No schedule configured. Contact your manager.';errEl.classList.add('show');return;}
+  if(pwd!==config.auditors[nm].pwd){errEl.classList.add('show');return;}
+  errEl.classList.remove('show');
+  currentAuditor=nm;
+  document.getElementById('aud-pwd-inp').value='';
+  hide('aud-auth');
+  await openAuditorPanel(nm,config);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AUDITOR PANEL
+// ═══════════════════════════════════════════════════════════
+function rowKey(r){
+  return String(r['Date']||r['date']||'')+'-'+String(r['Store ID(s)']||r['Store IDs']||r['store id(s)']||'').substring(0,20);
+}
+
+async function openAuditorPanel(nm,config){
+  activate('aud-panel');
+  document.getElementById('aud-topbadge').textContent=nm;
+  document.getElementById('aud-avatar').textContent=nm.charAt(0).toUpperCase();
+  document.getElementById('aud-welcome-name').textContent='Hello, '+nm;
+
+  // banner
+  const dismissed=await sg(KEY_DISMISSED);
+  if(config.publishedAt){
+    const needsBanner=!dismissed||new Date(config.publishedAt)>new Date(dismissed.time);
+    if(needsBanner){
+      document.getElementById('banner-date').textContent='Updated: '+new Date(config.publishedAt).toLocaleString('en-GB');
+      show('update-banner');
+    }
+  }
+
+  showLoader('Loading your schedule…');
+  const [scheduleData,confirmData]=await Promise.all([sg(KEY_SCHEDULE),sg(KEY_CONFIRM)]);
+  hideLoader();
+  const confirms=(confirmData&&confirmData[nm])||{};
+
+  if(!scheduleData||!scheduleData[nm]){
+  document.querySelector('.sch-table-wrap').classList.remove('hidden');
+  hide('no-schedule');
+
+  const rows=scheduleData[nm];
+  const tbody=document.getElementById('aud-table-body'); tbody.innerHTML='';
+  let prevWeek=null;
+
+  rows.forEach(r=>{
+    const week=r['Week']||r['week']||'';
+    const date=r['Date']||r['date']||'';
+    const day=r['Day']||r['day']||'';
+    const vtype=String(r['Visit Type']||r['visit type']||'').trim();
+    const stores=r['Store ID(s)']||r['Store IDs']||r['store id(s)']||'';
+    const cnt=r['# Stores']||r['# stores']||'';
+    const audit=r['Type of Audit']||r['type of audit']||'';
+    const isWknd=WEEKEND.some(w=>String(day).includes(w));
+    const isNew=week&&week!==prevWeek; if(week)prevWeek=week;
+    const key=rowKey(r);
+    const conf=confirms[key]||{status:'pending'};
+
+    const tr=document.createElement('tr');
+    if(isWknd) tr.className='row-weekend';
+    else if(vtype.toLowerCase().includes('external')) tr.className='row-out';
+    else if(vtype) tr.className='row-in';
+    else tr.className='row-empty';
+    if(isNew) tr.classList.add('row-wk-start');
+
+    let visitBadge='';
+    if(isWknd) visitBadge=`<span class="visit-badge badge-wknd">Weekend</span>`;
+    else if(vtype.toLowerCase().includes('external')) visitBadge=`<span class="visit-badge badge-out">External</span>`;
+    else if(vtype) visitBadge=`<span class="visit-badge badge-in">Regular</span>`;
+
+    // Confirmation cell — only for actual visits
+    let confirmCell='<td></td>';
+    if(vtype&&!isWknd){
+      const isDone=conf.status==='done';
+      const isIssue=conf.status==='issue';
+      const noteHtml=conf.note?`<span class="conf-status ${isIssue?'conf-issue':'conf-done'}" title="${conf.note}">💬</span>`:'';
+      confirmCell=`<td>
+        <div class="confirm-cell">
+          <button class="cbtn cbtn-confirm${isDone?' active':''}" onclick="confirmVisit('${nm}','${key}','done',this)" title="Confirm visit">✓ Done</button>
+          <button class="cbtn cbtn-issue${isIssue?' active':''}" onclick="openModal('${nm}','${key}',this)" title="Flag issue">✗ Issue</button>
+          ${noteHtml}
+        </div>
+      </td>`;
+    }
+
+    tr.innerHTML=`
+      <td class="wk-cell">${week}</td>
+      <td style="font-size:12px">${date}</td>
+      <td><strong style="font-size:12px">${day}</strong></td>
+      <td class="visit-col">${visitBadge}</td>
+      <td class="store-list visit-col">${isWknd?'<em style="color:var(--purple);opacity:.6">Non-working day</em>':(stores||'<em style="opacity:.4">—</em>')}</td>
+      <td style="text-align:center;font-family:\'DM Mono\',monospace;font-size:11px">${cnt}</td>
+      <td style="font-size:12px;color:var(--tx2)">${audit}</td>
+      ${confirmCell}`;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('aud-welcome-sub').textContent=`Tap ✓ Done or ✗ Issue on each visit day`;
+}
+
+async function confirmVisit(audName,key,status,btn){
+  showLoader('Saving…');
+  const all=await sg(KEY_CONFIRM)||{};
+  if(!all[audName]) all[audName]={};
+  if(all[audName][key]&&all[audName][key].status===status){
+    delete all[audName][key];
+  } else {
+    all[audName][key]={status,ts:new Date().toISOString(),note:all[audName][key]?.note||''};
+  }
+  await ss(KEY_CONFIRM,all);
+  hideLoader();
+  const config=await sg(KEY_CONFIG);
+  await openAuditorPanel(audName,config);
+}
+
+function openModal(audName,key,btn){
+  modalRowKey=key; modalAuditor=audName;
+  document.getElementById('modal-note').value='';
+  document.getElementById('note-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('modal-note').focus(),100);
+}
+function closeModal(){ document.getElementById('note-modal').classList.remove('open'); }
+
+async function saveNote(){
+  const note=document.getElementById('modal-note').value.trim();
+  showLoader('Saving…');
+  const all=await sg(KEY_CONFIRM)||{};
+  if(!all[modalAuditor]) all[modalAuditor]={};
+  all[modalAuditor][modalRowKey]={status:'issue',ts:new Date().toISOString(),note};
+  await ss(KEY_CONFIRM,all);
+  hideLoader();
+  closeModal();
+  const config=await sg(KEY_CONFIG);
+  await openAuditorPanel(modalAuditor,config);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AUDITOR PROGRESS TAB
+// ═══════════════════════════════════════════════════════════
+async function renderMyProgress(){
+  if(!currentAuditor) return;
+  showLoader('Loading progress…');
+  const [scheduleData,confirmData]=await Promise.all([sg(KEY_SCHEDULE),sg(KEY_CONFIRM)]);
+  hideLoader();
+  const rows=(scheduleData&&scheduleData[currentAuditor])||[];
+  const confirms=(confirmData&&confirmData[currentAuditor])||{};
+
+  const visitRows=rows.filter(r=>{
+    const vt=String(r['Visit Type']||r['visit type']||'').trim();
+    return vt&&!WEEKEND.some(w=>String(r['Day']||r['day']||'').includes(w));
+  });
+  let done=0,issue=0;
+  visitRows.forEach(r=>{const s=(confirms[rowKey(r)]||{}).status;if(s==='done')done++;else if(s==='issue')issue++;});
+  const pending=visitRows.length-done-issue;
+  const total=visitRows.length||1;
+
+  // Stats
+  document.getElementById('mp-stats').innerHTML=`
+    <div class="mp-stat c-total"><div class="mp-stat-num">${visitRows.length}</div><div class="mp-stat-lbl">Total Visits</div></div>
+    <div class="mp-stat c-done"><div class="mp-stat-num">${done}</div><div class="mp-stat-lbl">Confirmed</div></div>
+    <div class="mp-stat c-issue"><div class="mp-stat-num">${issue}</div><div class="mp-stat-lbl">Issues</div></div>
+    <div class="mp-stat c-pending"><div class="mp-stat-num">${pending}</div><div class="mp-stat-lbl">Pending</div></div>`;
+
+  // Progress bars
+  document.getElementById('mp-bar-done').style.width=(done/total*100)+'%';
+  document.getElementById('mp-bar-issue').style.width=(issue/total*100)+'%';
+  document.getElementById('mp-bar-pending').style.width=(pending/total*100)+'%';
+
+  // Day dots
+  const dotsEl=document.getElementById('my-day-dots'); dotsEl.innerHTML='';
+  rows.forEach(r=>{
+    const day=String(r['Day']||r['day']||'');
+    const date=String(r['Date']||r['date']||'');
+    const vt=String(r['Visit Type']||r['visit type']||'').trim();
+    const isWknd=WEEKEND.some(w=>day.includes(w));
+    const key=rowKey(r);
+    const conf=confirms[key]||{};
+    let cls='empty',label='—',tip='No visit scheduled';
+    if(isWknd){cls='weekend';label=day.substring(0,2);tip='Weekend';}
+    else if(vt){
+      const st=conf.status||'pending';
+      cls=st; label=day.substring(0,2);
+      tip=`${date} · ${st==='done'?'✓ Confirmed':st==='issue'?'⚠ Issue flagged':'Pending'}`;
+      if(conf.note) tip+=` · "${conf.note.substring(0,50)}"`;
+    } else { label=day.substring(0,2); tip=`${date} · No visit`; }
+    const dot=document.createElement('div'); dot.className='day-dot '+cls;
+    dot.innerHTML=`<span class="dot-tooltip">${tip}</span>${label}`;
+    dotsEl.appendChild(dot);
+  });
+
+  // Issues list
+  const issueEntries=visitRows.filter(r=>(confirms[rowKey(r)]||{}).status==='issue');
+  const issuesCard=document.getElementById('issues-card');
+  if(issueEntries.length){
+    issuesCard.style.display='block';
+    document.getElementById('issues-list').innerHTML=issueEntries.map(r=>{
+      const c=confirms[rowKey(r)];
+      return `<div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start">
+        <div style="background:var(--redbg);border:1px solid var(--redborder);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--red);font-weight:700;white-space:nowrap">⚠ ${r['Date']||r['date']}</div>
+        <div><div style="font-size:12px;font-family:'DM Mono',monospace">${r['Store ID(s)']||r['Store IDs']||''}</div>
+        <div style="font-size:12px;color:var(--tx3);margin-top:2px">${c.note||'No note added'}</div></div>
+      </div>`;
+    }).join('');
+  } else { issuesCard.style.display='none'; }
+}
+
+async function dismissBanner(){
+  await ss(KEY_DISMISSED,{time:new Date().toISOString()},false);
+  hide('update-banner');
+}
+
+window.addEventListener('load',async()=>{
+  // nothing to preload — storage accessed on demand
+});
+</script>
+</body>
+</html>
